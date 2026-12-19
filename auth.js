@@ -1,7 +1,11 @@
 import jwt from "jsonwebtoken";
 import { users } from "./memory.js";
 
-export const jwtSecret = process.env.JWT_SECRET || "development-only-change-me";
+if (!process.env.JWT_SECRET) {
+  throw new Error("JWT_SECRET belum diatur. Isi di berkas .env.");
+}
+
+export const jwtSecret = process.env.JWT_SECRET;
 
 export function requireAuth(req, res, next) {
   const authorization = req.get("authorization") || "";
@@ -25,7 +29,9 @@ export function requireAuth(req, res, next) {
     return next();
   } catch (error) {
     if (error instanceof jwt.JsonWebTokenError) {
-      return res.status(401).json({ message: "Token tidak valid atau kedaluwarsa." });
+      return res
+        .status(401)
+        .json({ message: "Token tidak valid atau kedaluwarsa." });
     }
 
     throw error;
