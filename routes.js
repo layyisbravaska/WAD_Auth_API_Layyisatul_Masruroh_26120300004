@@ -23,10 +23,12 @@ router.post("/register", async (req, res) => {
   const password =
     typeof req.body?.password === "string" ? req.body.password : "";
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length === 0) {
-    return res
-      .status(400)
-      .json({ message: "Email dan password yang valid diperlukan." });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ message: "Format email tidak valid." });
+  }
+
+  if (password.length < 8 || Buffer.byteLength(password, "utf8") > 72) {
+    return res.status(400).json({ message: "Password harus 8 sampai 72 karakter." });
   }
 
   if (users.some((user) => user.email === email)) {
