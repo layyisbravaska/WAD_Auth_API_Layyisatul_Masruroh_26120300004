@@ -11,13 +11,22 @@ function publicUser(user) {
   return { id: user.id, email: user.email, role: user.role };
 }
 
+function canAccessNote(user, note) {
+  return user.role === "admin" || note.createdBy === user.id;
+}
+
 router.post("/register", async (req, res) => {
   const email =
-    typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
-  const password = typeof req.body?.password === "string" ? req.body.password : "";
+    typeof req.body?.email === "string"
+      ? req.body.email.trim().toLowerCase()
+      : "";
+  const password =
+    typeof req.body?.password === "string" ? req.body.password : "";
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length === 0) {
-    return res.status(400).json({ message: "Email dan password yang valid diperlukan." });
+    return res
+      .status(400)
+      .json({ message: "Email dan password yang valid diperlukan." });
   }
 
   if (users.some((user) => user.email === email)) {
@@ -37,8 +46,11 @@ router.post("/register", async (req, res) => {
 
 router.post("/login", async (req, res) => {
   const email =
-    typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
-  const password = typeof req.body?.password === "string" ? req.body.password : "";
+    typeof req.body?.email === "string"
+      ? req.body.email.trim().toLowerCase()
+      : "";
+  const password =
+    typeof req.body?.password === "string" ? req.body.password : "";
   const user = users.find((item) => item.email === email);
 
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
@@ -58,7 +70,11 @@ router.get("/admin/users", requireAuth, requireAdmin, (req, res) => {
 });
 
 router.get("/notes", requireAuth, (req, res) => {
-  return res.json(notes);
+  const visibleNotes =
+    req.user.role === "admin"
+      ? notes
+      : notes.filter((item) => item.createdBy === req.user.id);
+  return res.json(visibleNotes);
 });
 
 router.get("/notes/:id", requireAuth, (req, res) => {
@@ -67,13 +83,21 @@ router.get("/notes/:id", requireAuth, (req, res) => {
     return res.status(404).json({ message: "Catatan tidak ditemukan." });
   }
 
+  if (!canAccessNote(req.user, note)) {
+    return res
+      .status(403)
+      .json({ message: "Anda tidak memiliki akses ke catatan ini." });
+  }
+
   return res.json(note);
 });
 
 router.post("/notes", requireAuth, (req, res) => {
   const { title, content } = req.body || {};
   if (typeof title !== "string" || typeof content !== "string") {
-    return res.status(400).json({ message: "title dan content harus berupa teks." });
+    return res
+      .status(400)
+      .json({ message: "title dan content harus berupa teks." });
   }
 
   const note = {
@@ -94,9 +118,17 @@ router.put("/notes/:id", requireAuth, (req, res) => {
     return res.status(404).json({ message: "Catatan tidak ditemukan." });
   }
 
+  if (!canAccessNote(req.user, note)) {
+    return res
+      .status(403)
+      .json({ message: "Anda tidak memiliki akses ke catatan ini." });
+  }
+
   const { title, content } = req.body || {};
   if (typeof title !== "string" || typeof content !== "string") {
-    return res.status(400).json({ message: "title dan content harus berupa teks." });
+    return res
+      .status(400)
+      .json({ message: "title dan content harus berupa teks." });
   }
 
   note.title = title;
@@ -109,6 +141,12 @@ router.delete("/notes/:id", requireAuth, (req, res) => {
   const noteIndex = notes.findIndex((item) => item.id === req.params.id);
   if (noteIndex === -1) {
     return res.status(404).json({ message: "Catatan tidak ditemukan." });
+  }
+
+  if (!canAccessNote(req.user, notes[noteIndex])) {
+    return res
+      .status(403)
+      .json({ message: "Anda tidak memiliki akses ke catatan ini." });
   }
 
   notes.splice(noteIndex, 1);
