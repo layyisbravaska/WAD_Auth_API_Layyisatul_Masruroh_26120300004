@@ -3,7 +3,7 @@ import bcrypt from "bcrypt";
 import express from "express";
 import jwt from "jsonwebtoken";
 import { requireAdmin, requireAuth, jwtSecret } from "./auth.js";
-import { notes, users } from "./memory.js";
+import { notes, revokedTokenIds, users } from "./memory.js";
 
 const router = express.Router();
 
@@ -57,12 +57,17 @@ router.post("/login", async (req, res) => {
     return res.status(401).json({ message: "Email atau password salah." });
   }
 
-  const token = jwt.sign({}, jwtSecret, { subject: user.id, expiresIn: "1h" });
-  return res.json({ token, user: publicUser(user) });
-});
+   const token = jwt.sign({}, jwtSecret, {
+    subject: user.id,
+    expiresIn: "15m",
+    jwtid: randomUUID(),
+  });
 
 router.post("/logout", requireAuth, (req, res) => {
-  return res.json({ message: "Logout berhasil. Hapus token dari sisi klien." });
+  if (req.tokenId) {
+    revokedTokenIds.add(req.tokenId);
+  }
+  return res.json({ message: "Logout berhasil." });
 });
 
 router.get("/admin/users", requireAuth, requireAdmin, (req, res) => {

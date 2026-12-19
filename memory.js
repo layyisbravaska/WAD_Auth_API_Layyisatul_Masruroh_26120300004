@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 
 export const users = [];
 export const notes = [];
+export const revokedTokenIds = new Set();
 
 export async function seedAdmin() {
   if (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD) {

@@ -1,5 +1,5 @@
 import jwt from "jsonwebtoken";
-import { users } from "./memory.js";
+import { revokedTokenIds, users } from "./memory.js";
 
 if (!process.env.JWT_SECRET) {
   throw new Error("JWT_SECRET belum diatur. Isi di berkas .env.");
@@ -17,8 +17,14 @@ export function requireAuth(req, res, next) {
 
   try {
     const payload = jwt.verify(match[1], jwtSecret);
-    const userId =
-      typeof payload === "object" && payload !== null ? payload.sub : undefined;
+    const isObject = typeof payload === "object" && payload !== null;
+    const userId = isObject ? payload.sub : undefined;
+    const tokenId = isObject ? payload.jti : undefined;
+
+    if (tokenId && revokedTokenIds.has(tokenId)) {
+      return res.status(401).json({ message: "Token tidak valid." });
+    }
+
     const user = users.find((item) => item.id === userId);
 
     if (!user) {
@@ -26,6 +32,7 @@ export function requireAuth(req, res, next) {
     }
 
     req.user = user;
+    req.tokenId = tokenId;
     return next();
   } catch (error) {
     if (error instanceof jwt.JsonWebTokenError) {
