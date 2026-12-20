@@ -23,12 +23,14 @@ router.post("/register", async (req, res) => {
   const password =
     typeof req.body?.password === "string" ? req.body.password : "";
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ message: "Format email tidak valid." });
   }
 
   if (password.length < 8 || Buffer.byteLength(password, "utf8") > 72) {
-    return res.status(400).json({ message: "Password harus 8 sampai 72 karakter." });
+    return res
+      .status(400)
+      .json({ message: "Password harus 8 sampai 72 karakter." });
   }
 
   if (users.some((user) => user.email === email)) {
@@ -59,11 +61,14 @@ router.post("/login", async (req, res) => {
     return res.status(401).json({ message: "Email atau password salah." });
   }
 
-   const token = jwt.sign({}, jwtSecret, {
+  const token = jwt.sign({}, jwtSecret, {
     subject: user.id,
     expiresIn: "15m",
     jwtid: randomUUID(),
   });
+
+  return res.json({ token });
+});
 
 router.post("/logout", requireAuth, (req, res) => {
   if (req.tokenId) {
